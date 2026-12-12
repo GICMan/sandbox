@@ -1,7 +1,8 @@
 {
   "httpProxy": "http://proxy:3128",
   "transport": "sse",
-  "defaultModel": "moonshotai/kimi-k2.7-code",
+  "tuiMode": "regular",
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1017",
   "defaultProvider": "openrouter",
   "lastChangelogVersion": "1.10.0"
 }
