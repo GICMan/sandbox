@@ -1,0 +1,37 @@
+services:
+  worker:
+    build: .
+    networks:
+      - restricted
+    environment:
+      HTTP_PROXY: http://proxy:3128
+      HTTPS_PROXY: http://proxy:3128
+      http_proxy: http://proxy:3128
+      https_proxy: http://proxy:3128
+    volumes:
+      - ./pi-conf.json:/root/.pi/agent/settings.json
+      - ./system-prompt.md:/root/.pi/agent/SYSTEM.md
+    stdin_open: true 
+    tty: true
+    depends_on:
+      - proxy
+
+  proxy:
+    image: ubuntu/squid:latest
+    volumes:
+      - ./squid.conf:/etc/squid/squid.conf:ro
+      - ./logs:/var/log/squid
+    networks:
+      - restricted
+      - external
+    restart: unless-stopped
+
+networks:
+  restricted:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+  external:
+    driver: bridge
