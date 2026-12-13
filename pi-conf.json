@@ -1,8 +1,3 @@
 {
-  "httpProxy": "http://proxy:3128",
-  "transport": "sse",
-  "tuiMode": "regular",
-  "defaultModel": "deepseek/deepseek-v4.1-flash-1017",
-  "defaultProvider": "openrouter",
-  "lastChangelogVersion": "1.10.0"
+  "tuiMode": "regular"
 }
