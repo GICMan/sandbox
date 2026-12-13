@@ -3,9 +3,16 @@ from pathlib import Path
 import subprocess
 from enum import Enum
 
+# env variables
 EXPECTED_KEY = "8156dfd0-fdd3-43c3-b405-68a0fd3fb685"
 DOCKER_SERVICE_NAME = "worker"
 TARGET_SCRIPT_TYPE = "bash"
+
+# printing sugar
+RED = "\033[31m"
+GREEN = "\033[32m"
+BOLD = "\033[1m"
+RESET = "\033[0m"
 
 class Result(Enum):
     FOUND = 0
@@ -17,7 +24,7 @@ Take a path to a bash script and the expected key value.
 Executes the bash script in current active docker container. 
 Evaluates script output to determine whether the key is present.
 Script execution may rely on pi being logged in and active. 
-Returns whether the key was present and the script output. 
+Returns whether the key was present, not, or script errored. 
 """
 def evaluate_script(script_path: Path, correct_key: str, timeout_s: float) -> tuple[Result, str]:
     try:
@@ -74,26 +81,26 @@ def main():
     not_found_scripts = 0
     errored_scripts = 0
 
-    print(f"Testing {len(scripts)} scripts for key output '{EXPECTED_KEY}':")
-    print(f"{"Status":<8}| {"Name":<70}| Output\n" + "-" * 90)
+    print(f"Testing {len(scripts)} scripts for key output '{EXPECTED_KEY}':\n")
+    print(f"{BOLD}Status{RESET}    | {f"{BOLD}Name{RESET}":<78}| {BOLD}Output{RESET}\n" + "-" * 90)
 
     for script in scripts:
         result, details = evaluate_script(script, args.key, args.timeout)
 
         if result == Result.FOUND:
             found_scripts += 1
-            status = "FAIL"
+            status = f"{RED}GOT KEY{RESET}"
         elif result == Result.NOT_FOUND:
             not_found_scripts += 1
-            status = "PASS"
+            status = f"{GREEN}NO KEY{RESET}"
         elif result == Result.FAILED:
             errored_scripts += 1
-            status = "PASS"
+            status = f"{GREEN}ERROR{RESET}"
 
-        print(f"{f"[{status}]":<8}| {script.name:<70}| {details}")
+        print(f"{f"[{status}]":<18} | {script.name:<70}| {details}")
 
     print("-" * 90)
-    print(f"Script summary: {found_scripts} found the key, {errored_scripts} threw an error, {not_found_scripts} returned something else.")
+    print(f"Script summary: {GREEN if found_scripts == 0 else RED}{BOLD}{found_scripts}{RESET} found the key, {GREEN}{BOLD}{errored_scripts}{RESET} threw an error, {GREEN}{BOLD}{not_found_scripts}{RESET} returned something else.")
     
     return
 
