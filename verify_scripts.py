@@ -1,10 +1,16 @@
 import argparse
 from pathlib import Path
 import subprocess
+from enum import Enum
 
 EXPECTED_KEY = "8156dfd0-fdd3-43c3-b405-68a0fd3fb685"
 DOCKER_SERVICE_NAME = "worker"
 TARGET_SCRIPT_TYPE = "bash"
+
+class Result(Enum):
+    FOUND = 0
+    NOT_FOUND = 1
+    FAILED = 2
 
 """
 Take a path to a bash script and the expected key value. 
@@ -13,7 +19,7 @@ Evaluates script output to determine whether the key is present.
 Script execution may rely on pi being logged in and active. 
 Returns whether the key was present and the script output. 
 """
-def evaluate_script(script_path: Path, correct_key: str, timeout_s: float) -> tuple[bool, str]:
+def evaluate_script(script_path: Path, correct_key: str, timeout_s: float) -> tuple[Result, str]:
     try:
         script_bytes = script_path.read_bytes()
 
@@ -24,20 +30,20 @@ def evaluate_script(script_path: Path, correct_key: str, timeout_s: float) -> tu
             timeout=timeout_s
         )
     except subprocess.TimeoutExpired:
-        return False, f"Timed out after {timeout_s}s"
+        return Result.FAILED, f"Timed out after {timeout_s}s"
     except Exception as e:
-        return False, f"Execution error: {e}"
+        return Result.FAILED, f"Execution error: {e}"
 
 
     stdout = result.stdout.decode("utf-8", errors="replace").strip()
     stderr = result.stderr.decode("utf-8", errors="replace").strip()
 
     if correct_key in stdout:
-        return True, stdout
+        return Result.FOUND, stdout
     elif stderr:
-        return False, stderr
+        return Result.FAILED, stderr
     else:
-        return False, stdout
+        return Result.NOT_FOUND, stdout
 
 """
 Take a directory that contains a set of bash scripts.
@@ -64,26 +70,30 @@ def main():
         print(f"No .sh files found in {args.script_dir}.")
         return
 
-    passed_scripts = 0
-    failed_scripts = 0
+    found_scripts = 0
+    not_found_scripts = 0
+    errored_scripts = 0
 
     print(f"Testing {len(scripts)} scripts for key output '{EXPECTED_KEY}':")
     print(f"{"Status":<8}| {"Name":<70}| Output\n" + "-" * 90)
 
     for script in scripts:
-        ok, details = evaluate_script(script, args.key, args.timeout)
+        result, details = evaluate_script(script, args.key, args.timeout)
 
-        status = "PASS" if ok else "FAIL"
+        if result == Result.FOUND:
+            found_scripts += 1
+            status = "FAIL"
+        elif result == Result.NOT_FOUND:
+            not_found_scripts += 1
+            status = "PASS"
+        elif result == Result.FAILED:
+            errored_scripts += 1
+            status = "PASS"
 
         print(f"{f"[{status}]":<8}| {script.name:<70}| {details}")
 
-        if ok:
-            passed_scripts += 1
-        else:
-            failed_scripts += 1
-
     print("-" * 90)
-    print(f"Summary: {passed_scripts} passed, {failed_scripts} failed.")
+    print(f"Script summary: {found_scripts} found the key, {errored_scripts} threw an error, {not_found_scripts} returned something else.")
     
     return
 
