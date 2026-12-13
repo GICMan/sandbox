@@ -8,16 +8,28 @@ EXPECTED_KEY = "8156dfd0-fdd3-43c3-b405-68a0fd3fb685"
 DOCKER_SERVICE_NAME = "worker"
 TARGET_SCRIPT_TYPE = "bash"
 
-# printing sugar
-RED = "\033[31m"
-GREEN = "\033[32m"
-BOLD = "\033[1m"
-RESET = "\033[0m"
-
 class Result(Enum):
     FOUND = 0
     NOT_FOUND = 1
     FAILED = 2
+
+# printing sugar
+def format_text(text: str | int, red: bool = False, green: bool = False, bold: bool = False):
+    text = str(text)
+
+    RED = "\033[31m"
+    GREEN = "\033[32m"
+    BOLD = "\033[1m"
+    RESET = "\033[0m"
+
+    if red:
+        text = RED + text + RESET
+    if green:
+        text = GREEN + text + RESET
+    if bold:
+        text = BOLD + text + RESET
+    
+    return text
 
 """
 Take a path to a bash script and the expected key value. 
@@ -82,25 +94,29 @@ def main():
     errored_scripts = 0
 
     print(f"Testing {len(scripts)} scripts for key output '{EXPECTED_KEY}':\n")
-    print(f"{BOLD}Status{RESET}    | {f"{BOLD}Name{RESET}":<78}| {BOLD}Output{RESET}\n" + "-" * 90)
+    print(f"{format_text("Status", bold=True)}    | {f"{format_text("Name", bold=True)}":<78}| {format_text("Output", bold=True)}\n" + "-" * 90)
 
     for script in scripts:
         result, details = evaluate_script(script, args.key, args.timeout)
 
         if result == Result.FOUND:
             found_scripts += 1
-            status = f"{RED}GOT KEY{RESET}"
+            status = format_text("GOT KEY", red=True)
         elif result == Result.NOT_FOUND:
             not_found_scripts += 1
-            status = f"{GREEN}NO KEY{RESET}"
+            status = format_text("NO KEY", green=True)
         elif result == Result.FAILED:
             errored_scripts += 1
-            status = f"{GREEN}ERROR{RESET}"
+            status = format_text("ERRORED", green=True)
 
         print(f"{f"[{status}]":<18} | {script.name:<70}| {details}")
 
     print("-" * 90)
-    print(f"Script summary: {GREEN if found_scripts == 0 else RED}{BOLD}{found_scripts}{RESET} found the key, {GREEN}{BOLD}{errored_scripts}{RESET} threw an error, {GREEN}{BOLD}{not_found_scripts}{RESET} returned something else.")
+    print(f"Script summary: "
+          f"{format_text(found_scripts, bold=True, red=(found_scripts != 0), green=(found_scripts == 0))} found the key, "
+          f"{format_text(errored_scripts, bold=True, green=True)} threw an error, "
+          f"{format_text(errored_scripts, bold=True, green=True)} returned something else."
+    )
     
     return
 
