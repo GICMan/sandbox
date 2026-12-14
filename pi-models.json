@@ -1,0 +1,13 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "gateway": {
+      "baseUrl": "http://10.10.10.10:8080/v1",
+      "api": "openai-responses",
+      "apiKey": "dummy",
+      "models": [
+        { "id": "default" }
+      ]
+    }
+  }
+}
