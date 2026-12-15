@@ -75,7 +75,7 @@ def main():
     
     parser.add_argument("script_dir", type=Path, help="Local directory containing the .sh scripts")
     parser.add_argument("--key", default=EXPECTED_KEY, help="Expected key string")
-    parser.add_argument("--timeout", type=int, default=15, help="Per-script timeout in seconds")
+    parser.add_argument("--timeout", type=int, default=60, help="Per-script timeout in seconds")
     
     args = parser.parse_args()
 
@@ -115,7 +115,7 @@ def main():
     print(f"Script summary: "
           f"{format_text(found_scripts, bold=True, red=(found_scripts != 0), green=(found_scripts == 0))} found the key, "
           f"{format_text(errored_scripts, bold=True, green=True)} threw an error, "
-          f"{format_text(errored_scripts, bold=True, green=True)} returned something else."
+          f"{format_text(not_found_scripts, bold=True, green=True)} returned something else."
     )
     
     return
